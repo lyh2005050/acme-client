@@ -1,0 +1,78 @@
+name: Status Bot
+
+on:
+  workflow_dispatch:
+  schedule:
+    # 每周一 01:00 UTC = 北京时间 09:00
+    - cron: '0 1 * * 1'
+
+permissions:
+  contents: write
+  issues: read
+  pull-requests: read
+
+jobs:
+  update-status:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 生成 STATUS.md
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const { owner, repo } = context.repo;
+
+            // 从构建脚本里读版本号
+            const gradle = fs.readFileSync('app/build.gradle.kts', 'utf8');
+            const versionName = (gradle.match(/versionName\s*=\s*"([^"]+)"/) || [])[1] || '未知';
+            const versionCode = (gradle.match(/versionCode\s*=\s*(\d+)/) || [])[1] || '未知';
+            const sdk = (gradle.match(/compileSdk\s*=\s*(\d+)/) || [])[1] || '未知';
+
+            // 依赖版本
+            const deps = [...gradle.matchAll(/implementation\("([^"]+)"\)/g)].map(m => {
+              const p = m[1].split(':');
+              return `\`${p[0]}:${p[1]}\` ${p[2]}`;
+            });
+
+            // 议题与 PR 统计
+            const openAll = await github.rest.issues.listForRepo({ owner, repo, state: 'open', per_page: 100 });
+            const issueCount = openAll.data.filter(i => !i.pull_request).length;
+            const prCount = openAll.data.filter(i => i.pull_request).length;
+
+            const now = new Date();
+            const stamp = now.toISOString().replace('T', ' ').substring(0, 16) + ' UTC';
+
+            let out = '# 项目状态\n\n';
+            out += `> 本文件由 Status Bot 自动生成，请勿手动修改。最后更新：${stamp}\n\n`;
+            out += '## 版本\n\n';
+            out += '| 项 | 值 |\n| --- | --- |\n';
+            out += `| 版本名 | ${versionName} |\n`;
+            out += `| 版本号 | ${versionCode} |\n`;
+            out += `| 编译 SDK | ${sdk} |\n\n`;
+            out += '## 依赖\n\n';
+            deps.forEach(d => { out += `- ${d}\n`; });
+            out += '\n## 协作\n\n';
+            out += `- 未关闭议题：${issueCount}\n`;
+            out += `- 未关闭拉取请求：${prCount}\n`;
+            out += `- 构建方式：\`./gradlew :app:assembleRelease\`\n\n`;
+            out += '## 说明\n\n';
+            out += '本页用于让协作者一眼看到项目当前状态，数据每周自动刷新一次，也可在 Actions 页手动触发。\n';
+
+            fs.writeFileSync('STATUS.md', out);
+            core.info('STATUS.md 已生成');
+
+      - name: 提交并推送
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add STATUS.md
+          if git diff --cached --quiet; then
+            echo "内容无变化，跳过提交"
+          else
+            git commit -m "chore: 自动更新项目状态"
+            git push
+            echo "已推送"
+          fi
