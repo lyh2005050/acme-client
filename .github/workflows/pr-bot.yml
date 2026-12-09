@@ -1,12 +1,12 @@
 name: PR Bot
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened]
 
 jobs:
   respond:
-    # Dependabot 触发的运行拿不到写权限，跳过它，避免工作流启动失败
+    # Dependabot 触发的运行拿不到写权限，跳过它
     if: github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     permissions:
