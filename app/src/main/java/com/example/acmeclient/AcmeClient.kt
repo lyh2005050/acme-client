@@ -161,8 +161,13 @@ class AcmeClient(
         return b64urlEncode(pad32(r) + pad32(s))
     }
 
-    private fun buildJws(payload: Any?): JSONObject {
-        val protected = JSONObject().put("alg", "ES256").put("nonce", nonce ?: "")
+    private fun buildJws(payload: Any?, url: String): JSONObject {
+        // RFC 8555 §6.2：protected 头必须含 alg、nonce、url，以及 kid 或 jwk
+        // 缺 url 时服务端会直接拒签，报 JWS header parameter 'url' required
+        val protected = JSONObject()
+            .put("alg", "ES256")
+            .put("nonce", nonce ?: "")
+            .put("url", url)
         val kid = accountKid
         if (kid != null) protected.put("kid", kid) else protected.put("jwk", accountJwk())
 
@@ -182,7 +187,7 @@ class AcmeClient(
 
     private fun postSigned(url: String, payload: Map<String, Any>?): Resp {
         if (nonce == null) fetchNonce()
-        val jws = buildJws(payload)
+        val jws = buildJws(payload, url)
         val resp = http(url, "POST", jws.toString(), "application/jose+json")
         resp.headers["Replay-Nonce"]?.let { nonce = it }
         if (resp.code >= 400) throw AcmeException(explainError(resp.body), acmeType = errorType(resp.body))

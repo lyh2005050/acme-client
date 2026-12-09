@@ -59,10 +59,27 @@ class MainActivity : AppCompatActivity() {
         btnCopy.setOnClickListener { copyResult() }
     }
 
+    /** 把 "https://a.com/path/" 这类输入收敛成裸域名 "a.com" */
+    private fun normalizeDomain(input: String): String = input
+        .trim()
+        .lowercase()
+        .removePrefix("https://")
+        .removePrefix("http://")
+        .substringBefore('/')
+        .substringBefore(':')
+        .trim()
+        .trimEnd('.')
+
     private fun onApply() {
         val raw = etDomain.text.toString().trim()
         if (raw.isEmpty()) { toast("请填写域名"); return }
-        val domains = raw.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+        val domains = raw.split(",", "，", "\n")
+            .map { normalizeDomain(it) }
+            .distinct()
+            .filter { it.isNotEmpty() }
+        if (domains.isEmpty()) { toast("请填写域名"); return }
+        val bad = domains.filter { !it.contains('.') || it.startsWith("-") }
+        if (bad.isNotEmpty()) { toast("域名格式不对：${bad.joinToString(", ")}"); return }
         val directory = if (spinnerCa.selectedItemPosition == 0) AcmeClient.LE_STAGING else AcmeClient.LE_PROD
 
         btnStart.isEnabled = false
@@ -71,6 +88,7 @@ class MainActivity : AppCompatActivity() {
         Thread {
             try {
                 if (stage == 0) {
+                    appendLog("申请域名：${domains.joinToString(", ")}")
                     client = AcmeClient(directory) { appendLog(it) }
                     val challenges = mutableListOf<DnsChallenge>()
                     client!!.run(domains) { challenges.add(it) }
