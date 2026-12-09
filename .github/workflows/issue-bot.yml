@@ -1,0 +1,69 @@
+name: Issue Bot
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  issues: write
+
+jobs:
+  respond:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 自动应答
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const issue = context.payload.issue;
+            const title = issue.title || '';
+            const body = issue.body || '';
+
+            const labels = [];
+            if (/bug/i.test(title)) labels.push('bug');
+            if (/feature|功能/i.test(title)) labels.push('enhancement');
+
+            if (labels.length > 0) {
+              await github.rest.issues.addLabels({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issue.number,
+                labels: labels,
+              });
+            }
+
+            const missing = [];
+            if (body.trim().length < 30) {
+              missing.push('正文太短，建议补充复现步骤');
+            }
+            if (labels.includes('bug') && !/日志|log|错误|报错/i.test(body)) {
+              missing.push('缺少 App 日志片段（界面上日志框整段粘过来）');
+            }
+            if (!/android|安卓|系统版本|设备/i.test(body)) {
+              missing.push('缺少设备与系统版本');
+            }
+
+            let comment = '👋 感谢提交，我是这个仓库的自动应答机器人。\n\n';
+            if (labels.length > 0) {
+              comment += '已按标题自动打上标签：' + labels.map(l => '`' + l + '`').join('、') + '\n\n';
+            }
+            if (missing.length > 0) {
+              comment += '**以下信息建议补充**，否则排查会比较慢：\n\n';
+              for (const m of missing) {
+                comment += '- ' + m + '\n';
+              }
+              comment += '\n';
+            } else {
+              comment += '信息看起来完整，等维护者来看。\n\n';
+            }
+            comment += '---\n\n小提示：\n';
+            comment += '- 申请证书请先在 **staging** 环境复现，staging 证书本来就不被浏览器信任，那不是 bug\n';
+            comment += '- 校验失败的常见原因是 TXT 记录还没生效，DNS 一般有几十秒到几分钟延迟\n';
+            comment += '- 详细流程见 README\n';
+
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issue.number,
+              body: comment,
+            });
