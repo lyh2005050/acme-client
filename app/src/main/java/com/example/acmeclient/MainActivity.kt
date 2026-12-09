@@ -8,6 +8,9 @@ import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import android.view.View
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -29,6 +32,18 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
+        // targetSdk 36 起系统强制 edge-to-edge，不再自动为状态栏/导航栏让位，
+        // 必须自己按 insets 加内边距，否则标题会顶进状态栏、被时间和图标压住。
+        val root = findViewById<View>(R.id.root)
+        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
+        }
+        ViewCompat.requestApplyInsets(root)
+
         etDomain = findViewById(R.id.etDomain)
         spinnerCa = findViewById(R.id.spinnerCa)
         btnStart = findViewById(R.id.btnStart)
@@ -36,7 +51,9 @@ class MainActivity : AppCompatActivity() {
         log = findViewById(R.id.log)
 
         val cas = listOf("Let's Encrypt 测试环境 (staging)", "Let's Encrypt 正式环境 (prod)")
-        spinnerCa.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, cas)
+        val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, cas)
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        spinnerCa.adapter = adapter
 
         btnStart.setOnClickListener { onApply() }
         btnCopy.setOnClickListener { copyResult() }
