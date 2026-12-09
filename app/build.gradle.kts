@@ -67,5 +67,5 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("com.google.android.material:material:1.12.0")
     // BouncyCastle：生成 PKCS#10 CSR（bcprov 由 bcpkix 传递带入）
-    implementation("org.bouncycastle:bcpkix-jdk18on:1.78.1")
+    implementation("org.bouncycastle:bcpkix-jdk18on:1.87")
 }
