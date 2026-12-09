@@ -1,0 +1,46 @@
+name: 功能建议
+description: 希望支持的新能力或改进
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        提之前建议先看 README 的「限制与说明」，有些能力是刻意不做的（比如 HTTP-01 校验）。
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: 涉及模块
+      options:
+        - 证书申请流程（ACME 协议层）
+        - DNS 记录处理（含自动写 TXT）
+        - 界面与交互
+        - 证书与私钥的保存、导出
+        - 其他
+    validations:
+      required: true
+
+  - type: textarea
+    id: need
+    attributes:
+      label: 你想解决什么问题
+      description: 说清使用场景，比直接说方案更有用
+      placeholder: 例如：每次都要手抄 TXT 值去华为云粘贴，希望能直接调 API 自动写
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: 你设想的方案
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: 确认
+      options:
+        - label: 我理解这个 App 只走 DNS-01，不打算让它支持 HTTP-01 / TLS-ALPN-01
+          required: false

@@ -1,0 +1,63 @@
+name: Bug 报告
+description: App 崩溃、卡住、申请失败等异常
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        提交前请先确认：已经在 **staging** 环境复现过，且不是 DNS 记录未生效导致的校验失败。
+
+  - type: input
+    id: device
+    attributes:
+      label: 设备与系统版本
+      placeholder: 例如 小米 14 / Android 15 (HyperOS 2)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: env
+    attributes:
+      label: ACME 环境
+      options:
+        - Let's Encrypt staging（测试）
+        - Let's Encrypt prod（正式）
+    validations:
+      required: true
+
+  - type: input
+    id: domain
+    attributes:
+      label: 申请的是什么域名
+      placeholder: 例如 a.example.com（可以用 example.com 脱敏）
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 输入域名 xxx
+        2. 点“开始”
+        3. 添加 TXT 后点“继续校验”
+        4. 卡在第 5/7 步
+    validations:
+      required: true
+
+  - type: textarea
+    id: log
+    attributes:
+      label: App 日志
+      description: 把界面上日志框的内容整段粘过来，报错信息最关键
+      render: text
+    validations:
+      required: true
+
+  - type: textarea
+    id: expect
+    attributes:
+      label: 期望结果与实际结果
+    validations:
+      required: false

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 使用说明与限制
+    url: https://github.com/lyh2005050/acme-client#readme
+    about: 首次使用、DNS-01 流程、staging 与 prod 的区别，先看 README
+  - name: Let's Encrypt 官方文档
+    url: https://letsencrypt.org/docs/
+    about: 限流规则、错误码含义等协议层问题
